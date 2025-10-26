@@ -1,0 +1,22 @@
+services:
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./nginx-simple.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - app_blue
+      - app_green
+
+  app_blue:
+    image: hashicorp/http-echo
+    ports:
+      - "8081:5678"
+    command: ["-text", "{\"version\": \"blue-release-1.0.0\", \"pool\": \"blue\", \"timestamp\": \"2024-01-01T00:00:00Z\"}"]
+
+  app_green:
+    image: hashicorp/http-echo
+    ports:
+      - "8082:5678"
+    command: ["-text", "{\"version\": \"green-release-1.0.0\", \"pool\": \"green\", \"timestamp\": \"2024-01-01T00:00:00Z\"}"]
