@@ -5,7 +5,6 @@ services:
       - "${PORT}:8080"
     volumes:
       - ./nginx/nginx.conf.template:/etc/nginx/nginx.conf.template
-      - ./scripts:/scripts
     depends_on:
       - app_blue
       - app_green
@@ -25,95 +24,11 @@ services:
     environment:
       - RELEASE_ID=${RELEASE_ID_BLUE}
       - APP_POOL=blue
-    command: >
-      sh -c "
-        apk add --no-cache curl &&
-        echo '{
-          \"version\": \"${RELEASE_ID_BLUE}\",
-          \"pool\": \"${APP_POOL:-blue}\",
-          \"timestamp\": \"$(date)\"
-        }' > /app.json &&
-        npx -y http-server -p 3000 --cors -a 0.0.0.0
-      "
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/app.json"]
-      interval: 5s
-      timeout: 3s
-      retries: 3
 
   app_green:
     image: ${GREEN_IMAGE}
     ports:
       - "8082:3000"
     environment:
-EOF   retries: 3ss, "curl", "-f", "http://localhost:3000/app.json"]
-
-User@JAHDEEDS MINGW64 ~/blue-green-nginx (master)
-$ # Create a corrected nginx configuration template
-cat > nginx/nginx.conf.template << 'EOF'
-events {
-    worker_connections 1024;
-}
-
-http {
-    upstream app_backend {
-        server app_blue:3000 max_fails=2 fail_timeout=3s;
-        server app_green:3000 backup;
-    }
-
-    upstream app_active {
-        server app_${ACTIVE_POOL}:3000 max_fails=2 fail_timeout=3s;
-        server app_backend backup;
-    }
-
-    server {
-        listen 8080;
-
-        # Health check endpoint
-        location /healthz {
-            proxy_pass http://app_backend/healthz;
-            proxy_next_upstream error timeout http_500 http_502 http_503 http_504;
-            proxy_next_upstream_timeout 2s;
-            proxy_next_upstream_tries 2;
-            proxy_connect_timeout 2s;
-            proxy_read_timeout 5s;
-        }
-
-        # Version endpoint
-        location /version {
-            proxy_pass http://app_active/app.json;
-            proxy_next_upstream error timeout http_500 http_502 http_503 http_504;
-            proxy_next_upstream_timeout 2s;
-            proxy_next_upstream_tries 2;
-            proxy_connect_timeout 2s;
-            proxy_read_timeout 5s;
-
-            # Preserve headers
-            proxy_pass_header X-App-Pool;
-            proxy_pass_header X-Release-Id;
-            add_header X-Upstream-Pool $upstream_addr always;
-        }
-
-        # Main application routing
-        location / {
-            proxy_pass http://app_active/app.json;
-            proxy_next_upstream error timeout http_500 http_502 http_503 http_504;
-            proxy_next_upstream_timeout 2s;
-EOF }   }   add_header X-Upstream-Pool $upstream_addr always;
-
-User@JAHDEEDS MINGW64 ~/blue-green-nginx (master)
-$ # Create a simple Node.js test server for more realistic testing
-mkdir app-test
-
-cat > app-test/Dockerfile << 'EOF'
-FROM node:18-alpine
-
-WORKDIR /app
-
-COPY package*.json ./
-RUN npm install
-
-COPY server.js .
-
-EXPOSE 3000
-CMD ["node", "server.js"]
+      - RELEASE_ID=${RELEASE_ID_GREEN}
+      - APP_POOL=green
